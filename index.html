@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A&B Legal Memorial Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Times+New+Roman&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E3A8A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        
+        .playfair {
+            font-family: 'Playfair Display', serif;
+        }
+        
+        .times-new-roman {
+            font-family: 'Times New Roman', Times, serif;
+        }
+        
+        .form-section {
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            padding: 20px;
+            background-color: white;
+        }
+        
+        .preview {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 12pt;
+            text-align: justify;
+            padding: 2.54cm;
+            background-color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            margin: 0 auto;
+            max-width: 100%;
+            line-height: 1.6;
+        }
+        
+        .preview p {
+            margin-bottom: 1.2em;
+        }
+
+        .preview .bold-uppercase {
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .preview .bold {
+            font-weight: bold;
+        }
+        
+        @media (min-width: 768px) {
+            .preview {
+                width: 21cm;
+                min-height: 29.7cm;
+            }
+        }
+        
+        @media (max-width: 767px) {
+            .preview {
+                padding: 1.5cm;
+                min-height: auto;
+            }
+        }
+        
+        .floating-buttons {
+            position: absolute;
+            right: -70px;
+            top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        @media (max-width: 1023px) {
+            .floating-buttons {
+                position: static;
+                flex-direction: row;
+                justify-content: center;
+                margin-top: 20px;
+                margin-bottom: 20px;
+            }
+        }
+        
+        .floating-button {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+        
+        .floating-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .floating-button.pdf { background-color: #e53e3e; }
+        .floating-button.word { background-color: #2b6cb0; }
+        .floating-button.gdocs { background-color: #4299e1; }
+        .floating-button.copy { background-color: #38a169; }
+        .floating-button.print { background-color: #718096; }
+        
+        .edit-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #f0f4f8;
+            border-radius: 8px;
+        }
+        
+        .toolbar-button {
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .toolbar-button:hover {
+            background-color: #e2e8f0;
+        }
+        
+        @media print {
+            .no-print {
+                display: none;
+            }
+            
+            .preview {
+                box-shadow: none;
+                padding: 0;
+                width: 100%;
+                height: auto;
+            }
+        }
+        
+        .language-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        
+        .language-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .language-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .language-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .language-slider {
+            background-color: #1E3A8A;
+        }
+        
+        input:focus + .language-slider {
+            box-shadow: 0 0 1px #1E3A8A;
+        }
+        
+        input:checked + .language-slider:before {
+            transform: translateX(26px);
+        }
+        
+        .section-title {
+            color: #1E3A8A;
+            font-weight: 600;
+        }
+        
+        .preview-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+            text-align: center;
+            color: #666;
+            padding: 2rem;
+        }
+        
+        .preview-logo {
+            position: absolute;
+            top: 1.5cm;
+            left: 2.54cm;
+            max-width: 150px;
+            max-height: 80px;
+            z-index: 10;
+        }
+
+        .preview-content {
+            margin-top: 120px;
+        }
+        
+        .code-view-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: #1E3A8A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+        
+        .code-view-button:hover {
+            transform: scale(1.1);
+        }
+        
+        .code-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1001;
+            overflow: auto;
+        }
+        
+        .code-modal-content {
+            background-color: #f8f9fa;
+            margin: 5% auto;
+            padding: 20px;
+            width: 90%;
+            max-width: 1200px;
+            max-height: 80vh;
+            overflow: auto;
+            border-radius: 8px;
+            position: relative;
+        }
+        
+        .code-close {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .code-copy {
+            position: absolute;
+            top: 10px;
+            right: 60px;
+            padding: 5px 15px;
+            background-color: #1E3A8A;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .code-content {
+            background-color: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            margin-top: 40px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Header -->
+    <header class="bg-primary text-white py-10 shadow-md">
+        <div class="container mx-auto px-4">
+            <h1 class="text-4xl font-bold playfair text-center">A&B Generador de Memoriales Legales</h1>
+            <p class="text-center mt-3 text-lg times-new-roman">Crea memoriales jurídicos profesionales en minutos con nuestro generador fácil de usar</p>
+            
+            <!-- Language Toggle -->
+            <div class="flex justify-center items-center mt-5 gap-3">
+                <span id="spanishLabel">Español</span>
+                <label class="language-switch">
+                    <input type="checkbox" id="languageToggle">
+                    <span class="language-slider"></span>
+                </label>
+                <span id="englishLabel">English</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Form Section -->
+            <div>
+                <h2 class="text-2xl font-bold mb-6 playfair" id="formTitle">Formulario de Memorial</h2>
+                
+                <!-- Logo Toggle Section -->
+                <div class="form-section">
+                    <div class="flex items-center mb-4">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="logoToggle" class="sr-only peer" checked>
+                            <div class="relative w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/30 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                            <span class="ms-3 text-sm font-medium" id="logoToggleLabel">Incluir Logo</span>
+                        </label>
+                    </div>
+                    <div id="logoSection" class="mt-4">
+                        <label class="block mb-2" id="logoUploadLabel">Subir Logo:</label>
+                        <input type="file" id="logoUpload" accept="image/*" class="w-full">
+                        <div id="logoPreview" class="mt-2 hidden">
+                            <img id="previewImage" class="h-20 object-contain" alt="Logo Preview">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sección 1: Información de la Solicitud -->
+                <div class="form-section">
+                    <h3 class="section-title text-xl mb-4">Información de la Solicitud</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block mb-2">Tipo de Memorial:</label>
+                            <select id="tipoMemorial" class="w-full p-2 border rounded">
+                                <option value="">Seleccione el tipo de memorial</option>
+                                <option value="bienes-raices">Bienes Raíces</option>
+                                <option value="comercial">Comercial y Empresarial</option>
+                                <option value="civil">Civil y Familiar</option>
+                                <option value="laboral">Laboral</option>
+                                <option value="penal">Penal</option>
+                                <option value="administrativo">Administrativo</option>
+                                <option value="tributario">Tributario</option>
+                                <option value="constitucional">Constitucional</option>
+                                <option value="migratorio">Migratorio</option>
+                                <option value="ambiental">Ambiental</option>
+                                <option value="mercantil">Mercantil</option>
+                                <option value="bancario">Bancario</option>
+                                <option value="notarial">Notarial</option>
+                                <option value="propiedad-intelectual">Propiedad Intelectual</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Entidad Destinataria:</label>
+                            <select id="entidad" class="w-full p-2 border rounded">
+                                <option value="">Seleccione la entidad</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Tipo de Solicitud:</label>
+                            <select id="tipoSolicitud" class="w-full p-2 border rounded">
+                                <option value="">Seleccione el tipo de solicitud</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Asunto Específico:</label>
+                            <input type="text" id="asunto" class="w-full p-2 border rounded" placeholder="Detalle específico de la solicitud">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Fundamento Legal:</label>
+                            <textarea id="fundamentoLegal" class="w-full p-2 border rounded h-24" placeholder="Base legal en la que se fundamenta la solicitud"></textarea>
+                        </div>
+                        <div>
+                            <label class="block mb-2">Petitorio:</label>
+                            <textarea id="petitorio" class="w-full p-2 border rounded h-32" placeholder="Lo que se solicita específicamente a la entidad"></textarea>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sección 2: Información del Solicitante -->
+                <div class="form-section">
+                    <h3 class="section-title text-xl mb-4">Información del Solicitante</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block mb-2">Nombre Completo:</label>
+                            <input type="text" id="nombre" class="w-full p-2 border rounded" placeholder="Ana María Sánchez Pérez">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Cédula:</label>
+                            <input type="text" id="cedula" class="w-full p-2 border rounded" placeholder="8-123-456">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Nacionalidad:</label>
+                            <input type="text" id="nacionalidad" class="w-full p-2 border rounded" placeholder="panameña">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Domicilio:</label>
+                            <input type="text" id="domicilio" class="w-full p-2 border rounded" placeholder="Ciudad de Panamá">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sección 3: Información del Apoderado -->
+                <div class="form-section">
+                    <h3 class="section-title text-xl mb-4">Información del Apoderado</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block mb-2">Nombre de la Firma:</label>
+                            <input type="text" id="firma" class="w-full p-2 border rounded" placeholder="Martínez & Asociados">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Dirección:</label>
+                            <input type="text" id="direccion" class="w-full p-2 border rounded" placeholder="Calle 50, Edificio Global Plaza, Piso 8">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Corregimiento:</label>
+                            <input type="text" id="corregimiento" class="w-full p-2 border rounded" placeholder="Bella Vista">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Ciudad:</label>
+                            <input type="text" id="ciudad" class="w-full p-2 border rounded" placeholder="Ciudad de Panamá">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Teléfono:</label>
+                            <input type="text" id="telefono" class="w-full p-2 border rounded" placeholder="264-5000">
+                        </div>
+                        <div>
+                            <label class="block mb-2">Correo Electrónico:</label>
+                            <input type="email" id="email" class="w-full p-2 border rounded" placeholder="info@martinezasociados.com">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Generate Document Button -->
+                <div class="mt-6">
+                    <button id="generateBtn" onclick="generateDocument()" class="w-full bg-primary text-white py-3 px-6 rounded-lg font-semibold text-lg transition-all duration-300 hover:opacity-90 focus:outline-none focus:ring-4 focus:ring-primary/30">
+                        <i class="fas fa-file-alt mr-2"></i>
+                        <span id="generateBtnText">Generar Memorial</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Preview Section -->
+            <div class="relative">
+                <h2 class="text-2xl font-bold mb-6 playfair">Vista Previa del Memorial</h2>
+                
+                <div class="relative">
+                    <div id="documentPreview" class="preview">
+                        <img id="logoDisplay" class="preview-logo hidden" alt="Logo">
+                        <div class="preview-content">
+                            <div class="preview-placeholder" id="previewPlaceholder">
+                                <i class="fas fa-file-alt text-6xl text-gray-400 mb-4"></i>
+                                <p class="text-xl font-semibold mb-2">Vista Previa del Memorial</p>
+                                <p class="text-gray-600">Dale clic en "Generar Memorial" para crear el documento</p>
+                            </div>
+                            <div id="documentContent" class="hidden">
+                                <!-- El contenido del memorial se generará aquí -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="floating-buttons no-print">
+                        <div class="floating-button pdf" onclick="downloadPDF()" title="Descargar PDF" style="background-color: #e53e3e;">
+                            <i class="fas fa-file-pdf"></i>
+                        </div>
+                        <div class="floating-button word" onclick="downloadWord()" title="Descargar Word" style="background-color: #2b6cb0;">
+                            <i class="fas fa-file-word"></i>
+                        </div>
+                        <div class="floating-button gdocs" onclick="openInGoogleDocs()" title="Abrir en Google Docs" style="background-color: #4299e1;">
+                            <i class="fas fa-external-link-alt"></i>
+                        </div>
+                        <div class="floating-button copy" onclick="copyToClipboard()" title="Copiar al portapapeles" style="background-color: #38a169;">
+                            <i class="fas fa-copy"></i>
+                        </div>
+                        <div class="floating-button print" onclick="printDocument()" title="Imprimir" style="background-color: #718096;">
+                            <i class="fas fa-print"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Code View Button -->
+    <div class="code-view-button no-print" onclick="showCodeModal()">
+        <i class="fas fa-code"></i>
+    </div>
+
+    <!-- Code Modal -->
+    <div id="codeModal" class="code-modal">
+        <div class="code-modal-content">
+            <span class="code-close" onclick="closeCodeModal()">&times;</span>
+            <span class="code-copy" onclick="copyCode()">Copiar</span>
+            <h2>Código HTML del Memorial</h2>
+            <div class="code-content" id="codeContent">
+                <!-- Code will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de entidades por tipo de memorial
+        const entidadesPorTipo = {
+            'bienes-raices': [
+                'JUNTA TÉCNICA DE BIENES RAÍCES, MINISTERIO DE COMERCIO E INDUSTRIAS',
+                'REGISTRO PÚBLICO',
+                'DIRECCIÓN GENERAL DE INGRESOS',
+                'AUTORIDAD NACIONAL DE ADMINISTRACIÓN DE TIERRAS (ANATI)'
+            ],
+            'comercial': [
+                'MINISTERIO DE COMERCIO E INDUSTRIAS',
+                'REGISTRO PÚBLICO - SECCIÓN MERCANTIL',
+                'AUTORIDAD DE PROTECCIÓN AL CONSUMIDOR Y DEFENSA DE LA COMPETENCIA (ACODECO)',
+                'ZONA LIBRE DE COLÓN',
+                'AUTORIDAD MARÍTIMA DE PANAMÁ (AMP)'
+            ],
+            'civil': [
+                'TRIBUNAL SUPERIOR DE FAMILIA',
+                'JUZGADO DE FAMILIA',
+                'REGISTRO CIVIL',
+                'TRIBUNAL SUPERIOR DE JUSTICIA',
+                'MINISTERIO PÚBLICO'
+            ],
+            'laboral': [
+                'MINISTERIO DE TRABAJO Y DESARROLLO LABORAL (MITRADEL)',
+                'CAJA DE SEGURO SOCIAL',
+                'TRIBUNAL SUPERIOR DE TRABAJO',
+                'JUZGADO DE TRABAJO'
+            ],
+            'penal': [
+                'MINISTERIO PÚBLICO',
+                'TRIBUNAL SUPERIOR DE JUSTICIA',
+                'SISTEMA PENITENCIARIO NACIONAL',
+                'INSTITUTO DE MEDICINA LEGAL Y CIENCIAS FORENSES'
+            ],
+            'administrativo': [
+                'TRIBUNAL ADMINISTRATIVO',
+                'CONTRALORÍA GENERAL DE LA REPÚBLICA',
+                'PROCURADURÍA DE LA ADMINISTRACIÓN',
+                'DEFENSORÍA DEL PUEBLO'
+            ],
+            'tributario': [
+                'DIRECCIÓN GENERAL DE INGRESOS (DGI)',
+                'TRIBUNAL ADMINISTRATIVO TRIBUTARIO',
+                'MINISTERIO DE ECONOMÍA Y FINANZAS'
+            ],
+            'constitucional': [
+                'CORTE SUPREMA DE JUSTICIA',
+                'ASAMBLEA NACIONAL',
+                'TRIBUNAL ELECTORAL'
+            ],
+            'migratorio': [
+                'SERVICIO NACIONAL DE MIGRACIÓN',
+                'TRIBUNAL SUPERIOR DE JUSTICIA',
+                'MINISTERIO DE RELACIONES EXTERIORES'
+            ],
+            'ambiental': [
+                'MINISTERIO DE AMBIENTE (MIAMBIENTE)',
+                'AUTORIDAD NACIONAL DEL AMBIENTE',
+                'AUTORIDAD DEL CANAL DE PANAMÁ (ACP)'
+            ],
+            'mercantil': [
+                'REGISTRO PÚBLICO - SECCIÓN MERCANTIL',
+                'MINISTERIO DE COMERCIO E INDUSTRIAS',
+                'SUPERINTENDENCIA DE BANCOS',
+                'SUPERINTENDENCIA DE SEGUROS Y REASEGUROS'
+            ],
+            'bancario': [
+                'SUPERINTENDENCIA DE BANCOS DE PANAMÁ',
+                'BANCO NACIONAL DE PANAMÁ',
+                'DIRECCIÓN GENERAL DE INGRESOS',
+                'UNIDAD DE ANÁLISIS FINANCIERO (UAF)'
+            ],
+            'notarial': [
+                'COLEGIO NACIONAL DE NOTARIOS',
+                'ÓRGANO JUDICIAL',
+                'REGISTRO PÚBLICO',
+                'ARCHIVO GENERAL DE PROTOCOLOS'
+            ],
+            'propiedad-intelectual': [
+                'DIRECCIÓN GENERAL DEL REGISTRO DE LA PROPIEDAD INDUSTRIAL (DIGERPI)',
+                'MINISTERIO DE COMERCIO E INDUSTRIAS',
+                'ORGANIZACIÓN MUNDIAL DE LA PROPIEDAD INTELECTUAL (OMPI)',
+                'REGISTRO PÚBLICO'
+            ]
+        };
+
+        // Configuración de tipos de solicitud por tipo de memorial
+        const solicitudesPorTipo = {
+            'bienes-raices': [
+                'Solicitud de Licencia de Corredor de Bienes Raíces',
+                'Renovación de Licencia',
+                'Solicitud de Certificación',
+                'Traspaso de Propiedad',
+                'Registro de Hipoteca',
+                'Cancelación de Hipoteca'
+            ],
+            'comercial': [
+                'Constitución de Sociedad',
+                'Modificación de Pacto Social',
+                'Disolución de Sociedad',
+                'Registro de Marca',
+                'Licencia Comercial',
+                'Permiso de Funcionamiento'
+            ],
+            'civil': [
+                'Divorcio por Mutuo Consentimiento',
+                'Adopción',
+                'Tutela',
+                'Declaratoria de Herederos',
+                'Rectificación de Partida',
+                'Autorización Judicial'
+            ],
+            'laboral': [
+                'Reclamación Laboral',
+                'Solicitud de Prestaciones',
+                'Registro de Contrato',
+                'Certificación Laboral',
+                'Solicitud de Pensión',
+                'Reclamo de Indemnización'
+            ],
+            'penal': [
+                'Denuncia Penal',
+                'Solicitud de Medidas Cautelares',
+                'Recurso de Apelación',
+                'Solicitud de Libertad Condicional',
+                'Querella Criminal',
+                'Solicitud de Sobreseimiento'
+            ],
+            'administrativo': [
+                'Recurso de Reconsideración',
+                'Recurso de Apelación',
+                'Solicitud de Información',
+                'Impugnación de Acto Administrativo',
+                'Solicitud de Nulidad',
+                'Petición Administrativa'
+            ],
+            'tributario': [
+                'Solicitud de Exoneración',
+                'Recurso de Reconsideración Tributario',
+                'Solicitud de Facilidades de Pago',
+                'Impugnación de Liquidación',
+                'Solicitud de Devolución',
+                'Recurso de Apelación Tributario'
+            ],
+            'constitucional': [
+                'Acción de Inconstitucionalidad',
+                'Recurso de Amparo de Garantías Constitucionales',
+                'Habeas Corpus',
+                'Habeas Data',
+                'Consulta Constitucional'
+            ],
+            'migratorio': [
+                'Solicitud de Residencia Permanente',
+                'Renovación de Permiso de Trabajo',
+                'Solicitud de Naturalización',
+                'Recurso de Reconsideración Migratoria',
+                'Solicitud de Visa',
+                'Cambio de Categoría Migratoria'
+            ],
+            'ambiental': [
+                'Estudio de Impacto Ambiental',
+                'Solicitud de Permiso Ambiental',
+                'Recurso Ambiental',
+                'Solicitud de Concesión',
+                'Denuncia Ambiental',
+                'Solicitud de Certificación Ambiental'
+            ],
+            'mercantil': [
+                'Constitución de Sociedad Anónima',
+                'Aumento de Capital Social',
+                'Fusión de Sociedades',
+                'Transformación de Sociedad',
+                'Disolución y Liquidación',
+                'Nombramiento de Directores'
+            ],
+            'bancario': [
+                'Solicitud de Licencia Bancaria',
+                'Autorización de Operaciones',
+                'Recurso Administrativo Bancario',
+                'Solicitud de Fusión Bancaria',
+                'Autorización de Sucursales',
+                'Reporte de Operaciones Sospechosas'
+            ],
+            'notarial': [
+                'Solicitud de Autorización Notarial',
+                'Renovación de Habilitación',
+                'Recurso contra Sanción',
+                'Solicitud de Traslado',
+                'Autorización de Protocolo',
+                'Rectificación de Escritura'
+            ],
+            'propiedad-intelectual': [
+                'Registro de Marca',
+                'Solicitud de Patente',
+                'Registro de Modelo de Utilidad',
+                'Oposición a Registro',
+                'Renovación de Marca',
+                'Solicitud de Diseño Industrial'
+            ]
+        };
+
+        // Event listeners para actualizar la vista previa
+        document.addEventListener('DOMContentLoaded', function() {
+            // Actualizar entidades cuando cambie el tipo de memorial
+            document.getElementById('tipoMemorial').addEventListener('change', function() {
+                updateEntidades();
+                updateTiposSolicitud();
+                updatePreview();
+            });
+
+            // Event listeners para todos los campos del formulario
+            const campos = ['nombre', 'cedula', 'nacionalidad', 'domicilio', 'firma', 'direccion', 
+                          'corregimiento', 'ciudad', 'telefono', 'email', 'entidad', 'tipoSolicitud', 
+                          'asunto', 'fundamentoLegal', 'petitorio'];
+            
+            campos.forEach(campo => {
+                const elemento = document.getElementById(campo);
+                if (elemento) {
+                    elemento.addEventListener('input', updatePreview);
+                    elemento.addEventListener('change', updatePreview);
+                }
+            });
+
+            // Logo toggle functionality
+            document.getElementById('logoToggle').addEventListener('change', function() {
+                const logoSection = document.getElementById('logoSection');
+                if (this.checked) {
+                    logoSection.classList.remove('hidden');
+                } else {
+                    logoSection.classList.add('hidden');
+                    document.getElementById('logoDisplay').classList.add('hidden');
+                }
+                updatePreview();
+            });
+
+            // Logo upload functionality
+            document.getElementById('logoUpload').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const previewImage = document.getElementById('previewImage');
+                        const logoDisplay = document.getElementById('logoDisplay');
+                        const logoPreview = document.getElementById('logoPreview');
+                        
+                        previewImage.src = e.target.result;
+                        logoDisplay.src = e.target.result;
+                        
+                        logoPreview.classList.remove('hidden');
+                        logoDisplay.classList.remove('hidden');
+                        updatePreview();
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Actualizar vista previa inicial
+            updatePreview();
+        });
+
+        function updateEntidades() {
+            const tipoMemorial = document.getElementById('tipoMemorial').value;
+            const entidadSelect = document.getElementById('entidad');
+            
+            // Limpiar opciones anteriores
+            entidadSelect.innerHTML = '<option value="">Seleccione la entidad</option>';
+            
+            if (tipoMemorial && entidadesPorTipo[tipoMemorial]) {
+                entidadesPorTipo[tipoMemorial].forEach(entidad => {
+                    const option = document.createElement('option');
+                    option.value = entidad;
+                    option.textContent = entidad;
+                    entidadSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updateTiposSolicitud() {
+            const tipoMemorial = document.getElementById('tipoMemorial').value;
+            const solicitudSelect = document.getElementById('tipoSolicitud');
+            
+            // Limpiar opciones anteriores
+            solicitudSelect.innerHTML = '<option value="">Seleccione el tipo de solicitud</option>';
+            
+            if (tipoMemorial && solicitudesPorTipo[tipoMemorial]) {
+                solicitudesPorTipo[tipoMemorial].forEach(solicitud => {
+                    const option = document.createElement('option');
+                    option.value = solicitud;
+                    option.textContent = solicitud;
+                    solicitudSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updatePreview() {
+            // Only update if document is visible (generated)
+            const documentContent = document.getElementById('documentContent');
+            if (documentContent.classList.contains('hidden')) {
+                return;
+            }
+
+            const nombre = document.getElementById('nombre').value;
+            const cedula = document.getElementById('cedula').value;
+            const nacionalidad = document.getElementById('nacionalidad').value;
+            const domicilio = document.getElementById('domicilio').value;
+            const firma = document.getElementById('firma').value;
+            const direccion = document.getElementById('direccion').value;
+            const corregimiento = document.getElementById('corregimiento').value;
+            const ciudad = document.getElementById('ciudad').value;
+            const telefono = document.getElementById('telefono').value;
+            const email = document.getElementById('email').value;
+            const entidad = document.getElementById('entidad').value;
+            const tipoSolicitud = document.getElementById('tipoSolicitud').value;
+            const asunto = document.getElementById('asunto').value;
+            const fundamentoLegal = document.getElementById('fundamentoLegal').value;
+            const petitorio = document.getElementById('petitorio').value;
+
+            const fechaActual = new Date().toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            const t = translations[currentLang];
+            const defaultValues = {
+                entidad: currentLang === 'es' ? '[ENTIDAD]' : '[ENTITY]',
+                tipoSolicitud: currentLang === 'es' ? '[TIPO DE SOLICITUD]' : '[REQUEST TYPE]',
+                nombre: currentLang === 'es' ? '[NOMBRE COMPLETO]' : '[FULL NAME]',
+                nacionalidad: currentLang === 'es' ? '[NACIONALIDAD]' : '[NATIONALITY]',
+                cedula: currentLang === 'es' ? '[CÉDULA]' : '[ID NUMBER]',
+                domicilio: currentLang === 'es' ? '[DOMICILIO]' : '[DOMICILE]',
+                firma: currentLang === 'es' ? '[NOMBRE DE LA FIRMA]' : '[FIRM NAME]',
+                direccion: currentLang === 'es' ? '[DIRECCIÓN]' : '[ADDRESS]',
+                ciudad: currentLang === 'es' ? '[CIUDAD]' : '[CITY]',
+                telefono: currentLang === 'es' ? '[TELÉFONO]' : '[PHONE]',
+                email: currentLang === 'es' ? '[EMAIL]' : '[EMAIL]'
+            };
+
+            const legalBasisDefault = currentLang === 'es' ? 
+                'Con fundamento en las disposiciones legales aplicables y en ejercicio de los derechos que le asisten a mi representado...' :
+                'Based on applicable legal provisions and in exercise of the rights vested in my client...';
+            
+            const petitionDefault = currentLang === 'es' ?
+                'Se tenga por presentado este memorial y se proceda conforme a derecho...' :
+                'This memorial be considered as filed and proceedings be conducted according to law...';
+
+            const memorial = `
+<p><span class="bold-uppercase">${t.salutation}</span><br>
+<span class="bold-uppercase">${entidad || defaultValues.entidad}</span><br>
+<span class="bold-uppercase">E. S. D.</span></p>
+
+<p><span class="bold">${t.reference}</span> ${tipoSolicitud || defaultValues.tipoSolicitud}</p>
+
+<p>${t.greeting}</p>
+
+<p>${t.opening}, <span class="bold">${nombre || defaultValues.nombre}</span>, ${currentLang === 'es' ? 'de nacionalidad' : 'of nationality'} <span class="bold">${nacionalidad || defaultValues.nacionalidad}</span>, ${currentLang === 'es' ? 'mayor de edad, con cédula de identidad personal número' : 'of legal age, with personal identity document number'} <span class="bold">${cedula || defaultValues.cedula}</span>, ${currentLang === 'es' ? 'domiciliado en' : 'domiciled in'} <span class="bold">${domicilio || defaultValues.domicilio}</span>, ${currentLang === 'es' ? 'debidamente representado por el abogado que suscribe, ante ustedes respetuosamente comparezco y expongo:' : 'duly represented by the undersigned attorney, I respectfully appear before you and state:'}</p>
+
+<p><span class="bold-uppercase">${t.legalBasisTitle}</span></p>
+
+<p>${fundamentoLegal || legalBasisDefault}</p>
+
+<p><span class="bold-uppercase">${t.petitionTitle}</span></p>
+
+<p>${t.petitionIntro}</p>
+
+<p>${petitorio || petitionDefault}</p>
+
+${asunto ? `<p><span class="bold">${t.specificSubjectLabel}</span> ${asunto}</p>` : ''}
+
+<p>${t.closing}</p>
+
+<p>${t.regards}</p>
+
+<p><br><br>
+<span class="bold">${firma || defaultValues.firma}</span><br>
+${direccion || defaultValues.direccion}<br>
+${corregimiento ? `${corregimiento}, ` : ''}${ciudad || defaultValues.ciudad}<br>
+${currentLang === 'es' ? 'Tel:' : 'Phone:'} ${telefono || defaultValues.telefono}<br>
+Email: ${email || defaultValues.email}</p>
+
+<p>${fechaActual}</p>
+            `;
+
+            documentContent.innerHTML = memorial;
+        }
+
+        // Generate document function
+        function generateDocument() {
+            // Show document content and hide placeholder
+            const previewPlaceholder = document.getElementById('previewPlaceholder');
+            const documentContent = document.getElementById('documentContent');
+            
+            previewPlaceholder.classList.add('hidden');
+            documentContent.classList.remove('hidden');
+            
+            // Generate the memorial content
+            updatePreview();
+            
+            // Add visual feedback
+            const btn = document.getElementById('generateBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fas fa-check mr-2"></i>${currentLang === 'es' ? 'Generado' : 'Generated'}`;
+            btn.classList.add('bg-green-600');
+            btn.classList.remove('bg-primary');
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.remove('bg-green-600');
+                btn.classList.add('bg-primary');
+            }, 2000);
+        }
+
+        // Funciones de formato de texto
+        function formatText(command) {
+            document.execCommand(command, false, null);
+        }
+
+        // Funciones de descarga y exportación
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            const contentElement = document.getElementById('documentContent');
+            const content = contentElement.innerText;
+            
+            const lines = doc.splitTextToSize(content, 180);
+            
+            doc.setFont('times');
+            doc.setFontSize(12);
+            doc.text(lines, 15, 20);
+            
+            doc.save('memorial.pdf');
+        }
+
+        function downloadWord() {
+            const contentElement = document.getElementById('documentContent');
+            const content = contentElement.innerHTML;
+                
+            const blob = new Blob([`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8">
+                    <style>
+                        body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.6; }
+                        .bold { font-weight: bold; }
+                        .bold-uppercase { font-weight: bold; text-transform: uppercase; }
+                    </style>
+                </head>
+                <body>${content}</body>
+                </html>
+            `], { type: 'application/msword' });
+            
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'memorial.doc';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function openInGoogleDocs() {
+            const contentElement = document.getElementById('documentContent');
+            const content = contentElement.innerText;
+            const encodedContent = encodeURIComponent(content);
+            window.open(`https://docs.google.com/document/create?title=Memorial&content=${encodedContent}`, '_blank');
+        }
+
+        function copyToClipboard() {
+            const contentElement = document.getElementById('documentContent');
+            const content = contentElement.innerText;
+            navigator.clipboard.writeText(content).then(() => {
+                const message = currentLang === 'es' ? 'Memorial copiado al portapapeles' : 'Memorial copied to clipboard';
+                alert(message);
+            });
+        }
+
+        function printDocument() {
+            const contentElement = document.getElementById('documentContent');
+            const content = contentElement.innerHTML;
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Memorial</title>
+                    <style>
+                        body { font-family: 'Times New Roman', serif; font-size: 12pt; line-height: 1.6; margin: 2cm; }
+                        .bold { font-weight: bold; }
+                        .bold-uppercase { font-weight: bold; text-transform: uppercase; }
+                        p { margin-bottom: 1.2em; }
+                    </style>
+                </head>
+                <body>${content}</body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // Code modal functions
+        function showCodeModal() {
+            const content = document.getElementById('documentPreview').innerHTML;
+            document.getElementById('codeContent').textContent = content;
+            document.getElementById('codeModal').style.display = 'block';
+        }
+
+        function closeCodeModal() {
+            document.getElementById('codeModal').style.display = 'none';
+        }
+
+        function copyCode() {
+            const code = document.getElementById('codeContent').textContent;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Código HTML copiado al portapapeles');
+            });
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('codeModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Translations object
+        const translations = {
+            es: {
+                title: 'A&B Generador de Memoriales Legales',
+                subtitle: 'Crea memoriales jurídicos profesionales en minutos con nuestro generador fácil de usar',
+                formTitle: 'Formulario de Memorial',
+                logoToggleLabel: 'Incluir Logo',
+                logoUploadLabel: 'Subir Logo:',
+                previewTitle: 'Vista Previa del Memorial',
+                previewText: 'Complete el formulario para generar el memorial legal',
+                
+                // Section titles
+                requestInfoTitle: 'Información de la Solicitud',
+                applicantInfoTitle: 'Información del Solicitante',
+                attorneyInfoTitle: 'Información del Apoderado',
+                
+                // Form labels
+                memorialType: 'Tipo de Memorial:',
+                targetEntity: 'Entidad Destinataria:',
+                requestType: 'Tipo de Solicitud:',
+                specificSubject: 'Asunto Específico:',
+                legalBasis: 'Fundamento Legal:',
+                petition: 'Petitorio:',
+                fullName: 'Nombre Completo:',
+                idNumber: 'Cédula:',
+                nationality: 'Nacionalidad:',
+                domicile: 'Domicilio:',
+                firmName: 'Nombre de la Firma:',
+                address: 'Dirección:',
+                district: 'Corregimiento:',
+                city: 'Ciudad:',
+                phone: 'Teléfono:',
+                email: 'Correo Electrónico:',
+                
+                // Memorial types
+                memorialTypes: {
+                    'bienes-raices': 'Bienes Raíces',
+                    'comercial': 'Comercial y Empresarial',
+                    'civil': 'Civil y Familiar',
+                    'laboral': 'Laboral',
+                    'penal': 'Penal',
+                    'administrativo': 'Administrativo',
+                    'tributario': 'Tributario',
+                    'constitucional': 'Constitucional',
+                    'migratorio': 'Migratorio',
+                    'ambiental': 'Ambiental',
+                    'mercantil': 'Mercantil',
+                    'bancario': 'Bancario',
+                    'notarial': 'Notarial',
+                    'propiedad-intelectual': 'Propiedad Intelectual'
+                },
+                
+                // Memorial content
+                salutation: 'Señores',
+                reference: 'REFERENCIA:',
+                greeting: 'Distinguidos señores:',
+                opening: 'Por medio de la presente',
+                legalBasisTitle: 'I. FUNDAMENTO LEGAL',
+                petitionTitle: 'II. PETITORIO',
+                petitionIntro: 'En virtud de lo anterior, comedidamente solicito:',
+                specificSubjectLabel: 'ASUNTO ESPECÍFICO:',
+                closing: 'Sin otro particular, me suscribo de ustedes,',
+                regards: 'Atentamente,',
+                
+                // Placeholders
+                placeholders: {
+                    fullName: 'Ana María Sánchez Pérez',
+                    idNumber: '8-123-456',
+                    nationality: 'panameña',
+                    domicile: 'Ciudad de Panamá',
+                    firmName: 'Martínez & Asociados',
+                    address: 'Calle 50, Edificio Global Plaza, Piso 8',
+                    district: 'Bella Vista',
+                    city: 'Ciudad de Panamá',
+                    phone: '264-5000',
+                    email: 'info@martinezasociados.com',
+                    specificSubject: 'Detalle específico de la solicitud',
+                    legalBasis: 'Base legal en la que se fundamenta la solicitud',
+                    petition: 'Lo que se solicita específicamente a la entidad'
+                },
+                
+                // Button texts
+                buttons: {
+                    generate: 'Generar Memorial',
+                    pdf: 'PDF',
+                    word: 'Word',
+                    docs: 'Docs',
+                    copy: 'Copiar',
+                    print: 'Imprimir'
+                }
+            },
+            en: {
+                title: 'A&B Legal Memorial Generator',
+                subtitle: 'Create professional legal memorials in minutes with our easy-to-use generator',
+                formTitle: 'Memorial Form',
+                logoToggleLabel: 'Include Logo',
+                logoUploadLabel: 'Upload Logo:',
+                previewTitle: 'Memorial Preview',
+                previewText: 'Complete the form to generate the legal memorial',
+                
+                // Section titles
+                requestInfoTitle: 'Request Information',
+                applicantInfoTitle: 'Applicant Information',
+                attorneyInfoTitle: 'Attorney Information',
+                
+                // Form labels
+                memorialType: 'Memorial Type:',
+                targetEntity: 'Target Entity:',
+                requestType: 'Request Type:',
+                specificSubject: 'Specific Subject:',
+                legalBasis: 'Legal Basis:',
+                petition: 'Petition:',
+                fullName: 'Full Name:',
+                idNumber: 'ID Number:',
+                nationality: 'Nationality:',
+                domicile: 'Domicile:',
+                firmName: 'Firm Name:',
+                address: 'Address:',
+                district: 'District:',
+                city: 'City:',
+                phone: 'Phone:',
+                email: 'Email:',
+                
+                // Memorial types
+                memorialTypes: {
+                    'bienes-raices': 'Real Estate',
+                    'comercial': 'Commercial & Business',
+                    'civil': 'Civil & Family',
+                    'laboral': 'Labor',
+                    'penal': 'Criminal',
+                    'administrativo': 'Administrative',
+                    'tributario': 'Tax',
+                    'constitucional': 'Constitutional',
+                    'migratorio': 'Immigration',
+                    'ambiental': 'Environmental',
+                    'mercantil': 'Commercial',
+                    'bancario': 'Banking',
+                    'notarial': 'Notarial',
+                    'propiedad-intelectual': 'Intellectual Property'
+                },
+                
+                // Memorial content
+                salutation: 'Gentlemen',
+                reference: 'REFERENCE:',
+                greeting: 'Dear Sirs:',
+                opening: 'By means of this document',
+                legalBasisTitle: 'I. LEGAL BASIS',
+                petitionTitle: 'II. PETITION',
+                petitionIntro: 'In virtue of the foregoing, I respectfully request:',
+                specificSubjectLabel: 'SPECIFIC SUBJECT:',
+                closing: 'Without further particulars, I remain yours,',
+                regards: 'Respectfully,',
+                
+                // Placeholders
+                placeholders: {
+                    fullName: 'Ana María Sánchez Pérez',
+                    idNumber: '8-123-456',
+                    nationality: 'Panamanian',
+                    domicile: 'Panama City',
+                    firmName: 'Martínez & Associates',
+                    address: '50th Street, Global Plaza Building, 8th Floor',
+                    district: 'Bella Vista',
+                    city: 'Panama City',
+                    phone: '264-5000',
+                    email: 'info@martinezassociates.com',
+                    specificSubject: 'Specific detail of the request',
+                    legalBasis: 'Legal basis on which the request is founded',
+                    petition: 'What is specifically requested from the entity'
+                },
+                
+                // Button texts
+                buttons: {
+                    generate: 'Generate Memorial',
+                    pdf: 'PDF',
+                    word: 'Word',
+                    docs: 'Docs',
+                    copy: 'Copy',
+                    print: 'Print'
+                }
+            }
+        };
+
+        let currentLang = 'es';
+
+        // Language toggle functionality
+        document.getElementById('languageToggle').addEventListener('change', function() {
+            currentLang = this.checked ? 'en' : 'es';
+            updateLanguage();
+        });
+
+        function updateLanguage() {
+            const t = translations[currentLang];
+            
+            // Update header
+            document.querySelector('h1').textContent = t.title;
+            document.querySelector('header p').textContent = t.subtitle;
+            
+            // Update form sections
+            document.getElementById('formTitle').textContent = t.formTitle;
+            document.getElementById('logoToggleLabel').textContent = t.logoToggleLabel;
+            document.getElementById('logoUploadLabel').textContent = t.logoUploadLabel;
+            
+            // Update section titles
+            document.querySelectorAll('.section-title')[0].textContent = t.requestInfoTitle;
+            document.querySelectorAll('.section-title')[1].textContent = t.applicantInfoTitle;
+            document.querySelectorAll('.section-title')[2].textContent = t.attorneyInfoTitle;
+            
+            // Update preview title
+            document.querySelector('.relative h2').textContent = t.previewTitle;
+            const placeholderText = document.querySelector('.preview-placeholder p:last-child');
+            if (placeholderText) {
+                placeholderText.textContent = currentLang === 'es' ? 
+                    'Dale clic en "Generar Memorial" para crear el documento' :
+                    'Click "Generate Memorial" to create the document';
+            }
+            
+            // Update button texts
+            document.getElementById('generateBtnText').textContent = t.buttons.generate;
+            document.getElementById('pdfBtnText').textContent = t.buttons.pdf;
+            document.getElementById('wordBtnText').textContent = t.buttons.word;
+            document.getElementById('docsBtnText').textContent = t.buttons.docs;
+            document.getElementById('copyBtnText').textContent = t.buttons.copy;
+            document.getElementById('printBtnText').textContent = t.buttons.print;
+            
+            // Update form labels and placeholders
+            updateFormLabels(t);
+            updateMemorialTypes(t);
+            updatePreview();
+        }
+
+        function updateFormLabels(t) {
+            // Update labels by finding the label element before each input
+            const fieldMap = [
+                {id: 'tipoMemorial', text: t.memorialType, placeholder: null},
+                {id: 'entidad', text: t.targetEntity, placeholder: null},
+                {id: 'tipoSolicitud', text: t.requestType, placeholder: null},
+                {id: 'asunto', text: t.specificSubject, placeholder: t.placeholders.specificSubject},
+                {id: 'fundamentoLegal', text: t.legalBasis, placeholder: t.placeholders.legalBasis},
+                {id: 'petitorio', text: t.petition, placeholder: t.placeholders.petition},
+                {id: 'nombre', text: t.fullName, placeholder: t.placeholders.fullName},
+                {id: 'cedula', text: t.idNumber, placeholder: t.placeholders.idNumber},
+                {id: 'nacionalidad', text: t.nationality, placeholder: t.placeholders.nationality},
+                {id: 'domicilio', text: t.domicile, placeholder: t.placeholders.domicile},
+                {id: 'firma', text: t.firmName, placeholder: t.placeholders.firmName},
+                {id: 'direccion', text: t.address, placeholder: t.placeholders.address},
+                {id: 'corregimiento', text: t.district, placeholder: t.placeholders.district},
+                {id: 'ciudad', text: t.city, placeholder: t.placeholders.city},
+                {id: 'telefono', text: t.phone, placeholder: t.placeholders.phone},
+                {id: 'email', text: t.email, placeholder: t.placeholders.email}
+            ];
+            
+            fieldMap.forEach(field => {
+                const element = document.getElementById(field.id);
+                if (element) {
+                    // Find the label (previous sibling that contains text)
+                    const parent = element.parentElement;
+                    const label = parent.querySelector('label');
+                    if (label) {
+                        label.textContent = field.text;
+                    }
+                    
+                    // Update placeholder if exists
+                    if (field.placeholder && element.placeholder !== undefined) {
+                        element.placeholder = field.placeholder;
+                    }
+                }
+            });
+        }
+
+        function updateMemorialTypes(t) {
+            const select = document.getElementById('tipoMemorial');
+            const currentValue = select.value;
+            
+            // Update option texts
+            Array.from(select.options).forEach(option => {
+                if (option.value && t.memorialTypes[option.value]) {
+                    option.textContent = t.memorialTypes[option.value];
+                } else if (option.value === '') {
+                    option.textContent = currentLang === 'es' ? 
+                        'Seleccione el tipo de memorial' : 
+                        'Select memorial type';
+                }
+            });
+            
+            // Update entity and request type selects
+            updateSelectPlaceholders();
+        }
+
+        function updateSelectPlaceholders() {
+            const entitySelect = document.getElementById('entidad');
+            const requestSelect = document.getElementById('tipoSolicitud');
+            
+            if (entitySelect.options[0]) {
+                entitySelect.options[0].textContent = currentLang === 'es' ? 
+                    'Seleccione la entidad' : 
+                    'Select entity';
+            }
+            
+            if (requestSelect.options[0]) {
+                requestSelect.options[0].textContent = currentLang === 'es' ? 
+                    'Seleccione el tipo de solicitud' : 
+                    'Select request type';
+            }
+        }
+    </script>
+</body>
+</html>
